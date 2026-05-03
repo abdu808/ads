@@ -1,22 +1,12 @@
-import { PrismaClient } from '.prisma/client'
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+import { PrismaClient } from '.prisma/client';
 
-const getDatabaseUrl = () => {
-  const url = process.env.DATABASE_URL || 'file:./prisma/dev.db'
-  // Strip "file:" prefix for better-sqlite3
-  return url.replace(/^file:/, '')
-}
-
-const prismaClientSingleton = () => {
-  const adapter = new PrismaBetterSqlite3({ url: getDatabaseUrl() })
-  return new PrismaClient({ adapter })
-}
+const prismaClientSingleton = () => new PrismaClient();
 
 declare global {
   // eslint-disable-next-line no-var
-  var prisma: PrismaClient | undefined
+  var prisma: PrismaClient | undefined;
 }
 
-export const prisma = globalThis.prisma ?? prismaClientSingleton()
+export const prisma = globalThis.prisma ?? prismaClientSingleton();
 
-if (process.env.NODE_ENV !== 'production') globalThis.prisma = prisma
+if (process.env.NODE_ENV !== 'production') globalThis.prisma = prisma;
