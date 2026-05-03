@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Campaign {
+  id              String   @id @default(uuid())
+  name            String
+  storeUrl        String   // رابط الحملة الأساسي في متجر الجمعية
+  type            String   // نوع الحملة
+  targetAmount    Float    // المبلغ المستهدف
+  collectedAmount Float    @default(0) // المبلغ المحصل
+  marketingBudget Float    // الميزانية التسويقية
+  spentBudget     Float    @default(0) // المصروف
+  startDate       DateTime
+  endDate         DateTime
+  targetChannels  String   // القنوات المستهدفة (JSON string)
+  targetAudience  String   // الجمهور المستهدف
+  manager         String   // المسؤول عن الحملة
+  status          String   @default("draft") // draft, active, paused, closed
+  evaluation      String?  // تقييم الحملة: ممتازة، جيدة، الخ
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  shortLinks      ShortLink[]
+  publishingPlans PublishingPlan[]
+  contents        CampaignContent[]
+  alerts          SystemAlert[]
+  auditLogs       AuditLog[]
+}
+
+model ShortLink {
+  id          String   @id @default(uuid())
+  campaignId  String
+  channel     String   // whatsapp, snapchat, twitter, etc.
+  shortCode   String   @unique
+  utmSource   String
+  utmMedium   String
+  utmCampaign String
+  isActive    Boolean  @default(true)
+  
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+  clicks      ClickLog[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ClickLog {
+  id          String   @id @default(uuid())
+  shortLinkId String
+  ipAddress   String?
+  userAgent   String?
+  referer     String?
+  clickedAt   DateTime @default(now())
+
+  shortLink   ShortLink @relation(fields: [shortLinkId], references: [id])
+}
+
+model PublishingPlan {
+  id          String   @id @default(uuid())
+  campaignId  String
+  channel     String
+  contentType String
+  contentBody String
+  linkUrl     String?
+  publishDate DateTime
+  status      String   @default("pending")
+  manager     String
+
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CampaignContent {
+  id              String   @id @default(uuid())
+  campaignId      String
+  channel         String
+  content         String
+  isApproved      Boolean  @default(false)
+  emotionalScore  String?  // JSON string: { urgency, empathy, clarity }
+  version         String   @default("A") // For A/B testing
+  
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SystemAlert {
+  id          String   @id @default(uuid())
+  campaignId  String
+  type        String   // budget_waste, low_engagement, etc.
+  message     String
+  severity    String   // info, warning, critical
+  status      String   @default("unread") // unread, resolved
+  
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+
+  createdAt   DateTime @default(now())
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  campaignId  String?
+  userId      String
+  action      String   // e.g., "approve_content", "update_budget"
+  details     String?  // JSON string
+  
+  campaign    Campaign? @relation(fields: [campaignId], references: [id])
+
+  createdAt   DateTime @default(now())
+}
+
+model Donor {
+  id            String   @id @default(uuid())
+  email         String?  @unique
+  phone         String?  @unique
+  name          String?
+  totalDonated  Float    @default(0)
+  donationCount Int      @default(0)
+  lastDonation  DateTime?
+  
+  subscriptions Subscription[]
+  createdAt     DateTime @default(now())
+}
+
+model Subscription {
+  id          String   @id @default(uuid())
+  donorId     String
+  amount      Float
+  frequency   String   // monthly, yearly
+  status      String   @default("active")
+  
+  donor       Donor    @relation(fields: [donorId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model Influencer {
+  id          String   @id @default(uuid())
+  name        String
+  handle      String
+  platform    String
+  shortCode   String   @unique
+  totalClicks Int      @default(0)
+  totalAmount Float    @default(0)
+  
+  createdAt   DateTime @default(now())
+}
